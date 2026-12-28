@@ -218,6 +218,7 @@ import com.metrolist.shared.generated.resources.youtube_session_expired_title
 import com.metrolist.shared.network.SystemProxySelector
 import com.metrolist.shared.network.WindowsTrustStore
 import com.metrolist.shared.network.cancelCallsInOfflineMode
+import com.metrolist.shared.playback.VibeHost
 import com.metrolist.shared.playlist.PendingPlaylistAdds
 import com.metrolist.shared.remoteapi.RemoteApiHost
 import com.metrolist.shared.repository.LyricsRepository
@@ -1454,6 +1455,7 @@ private fun runDesktopApp(args: Array<String>) {
                 DesktopApiDownloads,
                 remember { GlobalContext.get().get<LyricsRepository>() },
             )
+            VibeHost(playbackController)
             // Windows hosts the token WebView in its own native window, so it needs no Compose window.
             if (OsUtil.isWindows) DesktopPageBoundTokenHost(GlobalContext.get().get<DesktopPageBoundTokenRuntime>())
         }

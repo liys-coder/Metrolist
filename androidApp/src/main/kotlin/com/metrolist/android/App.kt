@@ -40,6 +40,7 @@ import com.metrolist.android.locale.AppLocale
 import com.metrolist.android.onboarding.LegacyInstallMigration
 import com.metrolist.android.onboarding.OnboardingManager
 import com.metrolist.android.onboarding.shouldApplyTvContinuePlaybackDefault
+import com.metrolist.android.playback.AndroidPlaybackController
 import com.metrolist.android.playback.AudioCacheManager
 import com.metrolist.android.playback.DownloadService
 import com.metrolist.android.playback.MusicService
@@ -77,6 +78,7 @@ import com.metrolist.shared.discord.observeDiscordInitialization
 import com.metrolist.shared.equalizer.EqualizerProfiles
 import com.metrolist.shared.listentogether.network.isAllowedListenTogetherServerUrl
 import com.metrolist.shared.network.cancelCallsInOfflineMode
+import com.metrolist.shared.playback.VibeStation
 import com.metrolist.shared.playlist.PendingPlaylistAdds
 import com.metrolist.shared.scrobble.ScrobbleSessions
 import com.metrolist.shared.settings.BlockedContent
@@ -411,6 +413,10 @@ class App :
                 .map { it.isAtLeast(Lifecycle.State.STARTED) }
                 .distinctUntilChanged()
                 .collect(DiscordRpcManager::setForeground)
+        }
+        get<CoroutineScope>().launch(Dispatchers.Main.immediate) {
+            // Playback can outlive the activity.
+            VibeStation.attach { AndroidPlaybackController(get(), this) }
         }
         get<CoroutineScope>().launch(Dispatchers.Main.immediate) {
             // Session restore creates GlobalYouTube and its HTTP client on IO.
