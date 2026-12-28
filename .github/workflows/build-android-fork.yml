@@ -45,6 +45,15 @@ jobs:
           accept-android-sdk-licenses: true
           packages: platform-tools
 
+      - name: Test traditional Chinese lyric display
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :shared:testAndroidHostTest \
+            --tests 'com.metrolist.shared.api.lyrics.TraditionalChineseLyricsTest' \
+            --no-configuration-cache --no-daemon --max-workers="$(nproc)" \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -XX:ReservedCodeCacheSize=512m -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
       - name: Prepare Android signing
         id: signing
         uses: ./.github/actions/prepare-android-signing

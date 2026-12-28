@@ -182,6 +182,7 @@ import com.metrolist.shared.ui.components.lyrics.LocalCompactPlayerLyrics
 import com.metrolist.shared.ui.components.lyrics.LyricsOffsetEditor
 import com.metrolist.shared.ui.components.lyrics.LyricsView
 import com.metrolist.shared.ui.components.lyrics.contextLyricsText
+import com.metrolist.shared.ui.components.lyrics.displayedLyrics
 import com.metrolist.shared.ui.components.lyrics.rememberCaptionLyricsPositionState
 import com.metrolist.shared.ui.components.lyrics.resolveLyricsTextColor
 import com.metrolist.shared.ui.components.nextArtworkUrl
@@ -2255,7 +2256,7 @@ internal fun LyricsViewWithPosition(
         autoScrollText = stringResource(Res.string.lyrics_auto_scroll_btn),
         onShareSelection = shareLyrics,
         lyricsProvidedBy = { providerName -> providedByText?.takeIf { providerName == displayedProvider } ?: providerName },
-        lyrics = lyrics,
+        lyrics = displayedLyrics(viewModel, lyrics),
         songwriters = songwriters,
         agents = agents,
         provider = displayedProvider,
@@ -2282,7 +2283,7 @@ internal fun LyricsViewWithPosition(
 @Composable
 internal fun ActiveLyricsLine(
     viewModel: PlayerViewModel,
-    lyrics: List<LyricsEntry>,
+    originalLyrics: List<LyricsEntry>,
     songId: String?,
     timingOffsetMs: Int,
     isPlaying: Boolean,
@@ -2298,6 +2299,7 @@ internal fun ActiveLyricsLine(
     onActiveHeightChanged: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val lyrics = displayedLyrics(viewModel, originalLyrics)
     if (!showLyrics || !LyricsUtils.hasPlaybackTiming(lyrics)) return
     val lyricsPositionState =
         rememberCaptionLyricsPositionState(

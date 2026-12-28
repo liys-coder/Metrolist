@@ -54,6 +54,7 @@ import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.repository.isLocalLyricsProvider
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.lyrics.LyricsView
+import com.metrolist.shared.ui.components.lyrics.displayedLyrics
 import com.metrolist.shared.ui.components.withPlaybackAnimationFrame
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import kotlinx.coroutines.CancellationException
@@ -90,7 +91,7 @@ fun PlayerLyricsSettingsPreview(
     LyricsSettingsPreview(
         modifier = modifier,
         songId = state.currentSong?.id,
-        currentLyrics = state.lyrics,
+        currentLyrics = displayedLyrics(viewModel, state.lyrics),
         currentAgents = state.lyricsAgents,
         currentSongwriters = state.lyricsSongwriters,
         currentProvider = state.lyricsProvider,

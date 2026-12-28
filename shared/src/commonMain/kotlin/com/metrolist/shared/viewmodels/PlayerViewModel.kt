@@ -16,12 +16,15 @@ import com.metrolist.shared.api.artwork.CanvasContentSource
 import com.metrolist.shared.api.artwork.YouTubeCanvasClip
 import com.metrolist.shared.api.artwork.isEnabled
 import com.metrolist.shared.api.artwork.youtubeCanvasPlaybackClips
+import com.metrolist.shared.api.lyrics.LyricsDisplayResult
+import com.metrolist.shared.api.lyrics.LyricsDisplaySource
 import com.metrolist.shared.api.lyrics.LyricsTranslationFailure
 import com.metrolist.shared.api.lyrics.LyricsTranslationSettingsChange
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.api.lyrics.MusicVideoLyricsRetimer
 import com.metrolist.shared.api.lyrics.lyricsTimingKind
 import com.metrolist.shared.api.lyrics.lyricsTranslationSettingsChanges
+import com.metrolist.shared.api.lyrics.traditionalChineseLyricsConversionSupported
 import com.metrolist.shared.api.musicvideo.CounterpartPositionMap
 import com.metrolist.shared.api.musicvideo.MusicTrackResult
 import com.metrolist.shared.api.musicvideo.MusicVideoResolver
@@ -107,6 +110,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -194,6 +198,15 @@ class PlayerViewModel(
 ) {
     private val _uiState = MutableStateFlow(PlayerUiState())
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+
+    internal val lyricsDisplay: StateFlow<LyricsDisplayResult> =
+        combine(
+            _uiState.map { LyricsDisplaySource(it.lyrics, it.lyricsLanguage) }.distinctUntilChanged(),
+            snapshotFlow { traditionalChineseLyricsConversionSupported && Settings.shared.lyricsConvertTraditionalChinese },
+        ) { source, enabled -> source to enabled }
+            .runningFold(LyricsDisplayResult()) { previous, (source, enabled) -> previous.update(source, enabled) }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, LyricsDisplayResult())
     private val translationFailures = Channel<LyricsTranslationFailure>(Channel.BUFFERED)
     val lyricsTranslationFailures = translationFailures.receiveAsFlow()
     private var failedTranslationRequestId: Long? = null
@@ -327,6 +340,7 @@ class PlayerViewModel(
                     lyricsAgents = if (isNewSong) emptyMap() else _uiState.value.lyricsAgents,
                     lyricsSongwriters = if (isNewSong) emptyList() else _uiState.value.lyricsSongwriters,
                     lyricsMeta = if (isNewSong) null else _uiState.value.lyricsMeta,
+                    lyricsLanguage = if (isNewSong) null else _uiState.value.lyricsLanguage,
                     rawLyrics = if (isNewSong) null else _uiState.value.rawLyrics,
                     rawLyricsProvider = if (isNewSong) null else _uiState.value.rawLyricsProvider,
                     lyricsUserSelected = !isNewSong && _uiState.value.lyricsUserSelected,
@@ -1554,6 +1568,7 @@ class PlayerViewModel(
                                     lyricsAgents = lyricsDoc?.agents ?: emptyMap(),
                                     lyricsSongwriters = lyricsDoc?.song?.songwriters.orEmpty(),
                                     lyricsMeta = lyricsDoc?.meta,
+                                    lyricsLanguage = lyricsDoc?.song?.language,
                                     rawLyrics = rawLyrics,
                                     rawLyricsProvider = result?.provider,
                                     lyricsUserSelected = result?.isUserSelected == true,
@@ -1736,6 +1751,7 @@ class PlayerViewModel(
                                     lyrics = enrichedLyrics,
                                     lyricsProvider = lyricsProviderLabel(_uiState.value.rawLyricsProvider, lyricsDoc),
                                     lyricsMeta = lyricsDoc.meta,
+                                    lyricsLanguage = lyricsDoc.song.language,
                                     lyricsAgents = lyricsDoc.agents,
                                     lyricsSongwriters =
                                         lyricsDoc.song.songwriters.takeIf { it.isNotEmpty() } ?: _uiState.value.lyricsSongwriters,
@@ -1818,6 +1834,7 @@ class PlayerViewModel(
                                     videoLyricsDoc.song.songwriters.takeIf { it.isNotEmpty() } ?: _uiState.value.lyricsSongwriters,
                                 lyricsProvider = lyricsProviderLabel(videoLyrics.provider, videoLyricsDoc),
                                 lyricsMeta = videoLyricsDoc.meta,
+                                lyricsLanguage = videoLyricsDoc.song.language,
                                 mvLyricsRetimed = true,
                             )
                     }
@@ -1888,6 +1905,7 @@ class PlayerViewModel(
                     lyrics = enrichedRetimed,
                     lyricsAgents = retimedDoc.agents,
                     lyricsMeta = retimedDoc.meta,
+                    lyricsLanguage = retimedDoc.song.language,
                     lyricsSongwriters =
                         retimedDoc.song.songwriters.takeIf { it.isNotEmpty() } ?: _uiState.value.lyricsSongwriters,
                     mvLyricsRetimed = true,
@@ -1975,6 +1993,7 @@ class PlayerViewModel(
                         lyricsAgents = document?.agents ?: emptyMap(),
                         lyricsSongwriters = mlxSongwriters,
                         lyricsMeta = document?.meta,
+                        lyricsLanguage = document?.song?.language,
                         rawLyrics = effectiveResult.lyrics,
                         rawLyricsProvider = effectiveResult.providerName,
                         lyricsUserSelected = true,
@@ -2130,6 +2149,7 @@ class PlayerViewModel(
                         lyricsAgents = lyricsDoc?.agents ?: emptyMap(),
                         lyricsSongwriters = mlxSongwriters,
                         lyricsMeta = lyricsDoc?.meta,
+                        lyricsLanguage = lyricsDoc?.song?.language,
                         rawLyrics = lyricsText,
                         rawLyricsProvider = USER_LYRICS_PROVIDER,
                         lyricsUserSelected = true,
@@ -2176,6 +2196,7 @@ class PlayerViewModel(
         val lyricsAgents: Map<String, AgentInfo> = emptyMap(),
         val lyricsSongwriters: List<String> = emptyList(),
         val lyricsMeta: MlxMeta? = null,
+        val lyricsLanguage: String? = null,
         val rawLyrics: String? = null,
         val rawLyricsProvider: String? = null,
         val lyricsUserSelected: Boolean = false,

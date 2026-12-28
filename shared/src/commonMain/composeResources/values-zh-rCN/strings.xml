@@ -476,6 +476,8 @@
     <string name="lyrics_show_on_player">在播放器上显示歌词</string>
     <string name="lyrics_show_on_player_desc">在专辑封面下方显示当前歌词行</string>
     <string name="lyrics_display">显示</string>
+    <string name="lyrics_convert_traditional_chinese">繁体中文转简体中文</string>
+    <string name="lyrics_convert_traditional_chinese_description">自动将繁体中文歌词转换为简体中文</string>
     <!-- Privacy Settings -->
     <string name="privacy_settings_title">隐私</string>
     <string name="sentry_reporting">崩溃和性能报告</string>

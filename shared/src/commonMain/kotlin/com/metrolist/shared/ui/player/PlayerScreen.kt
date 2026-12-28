@@ -2766,7 +2766,7 @@ fun PlayerScreen(
                                                 val activeLyricsLine = @Composable { lineModifier: Modifier ->
                                                     ActiveLyricsLine(
                                                         viewModel = viewModel,
-                                                        lyrics = uiState.lyrics,
+                                                        originalLyrics = uiState.lyrics,
                                                         songId = currentSong?.id,
                                                         timingOffsetMs = uiState.lyricsOffsetMs,
                                                         isPlaying = isPlaying,

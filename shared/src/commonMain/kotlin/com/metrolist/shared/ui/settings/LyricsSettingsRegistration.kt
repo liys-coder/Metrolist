@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.api.lyrics.AiProviderPresets
+import com.metrolist.shared.api.lyrics.traditionalChineseLyricsConversionSupported
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.settings.LyricsTextSizeRange
@@ -151,6 +152,14 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
             ) { settings.lyricsHideStatusBarInFullscreen = it }
         }
         group("display", stringResource(Res.string.lyrics_display)) {
+            if (traditionalChineseLyricsConversionSupported) {
+                switch(
+                    id = "lyricsConvertTraditionalChinese",
+                    title = stringResource(Res.string.lyrics_convert_traditional_chinese),
+                    description = stringResource(Res.string.lyrics_convert_traditional_chinese_description),
+                    checked = settings.lyricsConvertTraditionalChinese,
+                ) { settings.lyricsConvertTraditionalChinese = it }
+            }
             val colorChoices =
                 listOf(
                     SettingsChoice("Theme", stringResource(Res.string.lyrics_color_follow_theme)),

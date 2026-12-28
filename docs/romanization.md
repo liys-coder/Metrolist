@@ -12,6 +12,10 @@ Japanese uses the NORMAL-mode Kuromoji 0.9.0 lattice algorithm ported to Kotlin.
 
 Han-only lines use the local detector when confident. Short or uncertain lines retain the lyric's Japanese/Chinese context heuristic. This can change routing for mixed Japanese/Chinese lyrics. iOS now shares JVM Mandarin phrase readings and Japanese tokenization, including kana-only segmentation.
 
+## Simplified Chinese lyric display
+
+Android 10 and later can display Traditional Chinese lyrics in Simplified Chinese using Android's ICU transliterator. The setting is on by default under Lyrics > Display. The display copy preserves vocal word timestamps, spacing, translations and readings. It never rewrites the cached lyrics or requests conversion data. Language metadata and an already available Glyphmind detector take precedence; otherwise, script context is used and ambiguous Han-only text is left unchanged. Older Android versions, desktop and iOS keep the original text.
+
 ## Downloads and storage
 
 The core pack contains all lookup tables, Unicode data and the detector model. The first conversion for an enabled script or the first automatic translation decision downloads it. Automatic detection needs core even for Latin-script lyrics. Japanese preparation also downloads its tokenizer dictionary, including for kana-only lines. Mandarin preparation also downloads its reading dictionary. Missing data preserves the original text. Plain lyrics remain available during preparation and failures retry on a later request.

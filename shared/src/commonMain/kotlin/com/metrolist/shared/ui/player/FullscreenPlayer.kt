@@ -109,6 +109,7 @@ import com.metrolist.shared.ui.components.applySheetBackTransform
 import com.metrolist.shared.ui.components.formatSleepTimerRemaining
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.lyrics.SubtitleCard
+import com.metrolist.shared.ui.components.lyrics.displayedLyrics
 import com.metrolist.shared.ui.components.lyrics.rememberCaptionLyricsPositionState
 import com.metrolist.shared.ui.components.lyrics.rememberSubtitleCue
 import com.metrolist.shared.ui.components.rememberSheetBackProgress
@@ -272,6 +273,7 @@ fun FullscreenPlayerContent(
                 )
                 if (uiState.isSubtitleActive && !uiState.isLyricsVisible) {
                     SubtitleOverlay(
+                        viewModel = viewModel,
                         uiState = uiState,
                         currentPositionFlow = viewModel.currentPosition,
                         isPlaying = isPlaying,
@@ -624,6 +626,7 @@ private fun FullscreenControlsOverlay(
 
 @Composable
 private fun SubtitleOverlay(
+    viewModel: PlayerViewModel,
     uiState: PlayerViewModel.PlayerUiState,
     currentPositionFlow: StateFlow<Long>,
     isPlaying: Boolean,
@@ -638,7 +641,7 @@ private fun SubtitleOverlay(
     val latestOffset by rememberUpdatedState(boundedOffset)
     val resetLabel = stringResource(Res.string.reset)
     val latestOnOffsetChange by rememberUpdatedState(onOffsetChange)
-    val lyrics = uiState.lyrics
+    val lyrics = displayedLyrics(viewModel, uiState.lyrics)
     if (!LyricsUtils.hasPlaybackTiming(lyrics)) return
     val lyricsOffsetMs = uiState.lyricsOffsetMs
     val playerSession = LocalPlayerSession.current

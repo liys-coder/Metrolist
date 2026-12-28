@@ -535,6 +535,8 @@
     <string name="lyrics_show_on_player_desc">在播放器上顯示歌詞</string>
     <string name="lyrics_active_line_above_artwork_desc">將歌詞顯示於專輯封面上方，而非下方</string>
     <string name="lyrics_display">顯示</string>
+    <string name="lyrics_convert_traditional_chinese">繁體中文轉簡體中文</string>
+    <string name="lyrics_convert_traditional_chinese_description">自動將繁體中文歌詞轉換為簡體中文</string>
     <string name="lyrics_accessibility">無障礙</string>
     <string name="lyrics_active_by_real_timing">依時間戳高亮顯示歌詞</string>
     <string name="lyrics_progressive_blur">漸進式歌詞模糊</string>
