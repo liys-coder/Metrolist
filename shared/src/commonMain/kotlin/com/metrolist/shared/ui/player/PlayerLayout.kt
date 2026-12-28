@@ -169,6 +169,7 @@ import com.metrolist.shared.ui.components.VintageClassicControls
 import com.metrolist.shared.ui.components.VintageClassicControlsText
 import com.metrolist.shared.ui.components.VintagePlayerControls
 import com.metrolist.shared.ui.components.VintagePlayerControlsText
+import com.metrolist.shared.ui.components.adaptivePlayerControlContentColor
 import com.metrolist.shared.ui.components.classicPlayerControlContainerColor
 import com.metrolist.shared.ui.components.classicPlayerControlContentColor
 import com.metrolist.shared.ui.components.expressiveEntrance
@@ -610,8 +611,10 @@ internal fun TabletPlayerContent(
                                 onShareClick = onShareSong,
                                 onAltShareClick = onAltShareSong,
                                 groupHeight = if (compactWidth) 40.dp else 48.dp,
-                                buttonWidth = if (compactWidth) 48.dp else 56.dp,
-                                iconSize = if (compactWidth) 20.dp else 24.dp,
+                                buttonWidth = if (compactWidth) 40.dp else 48.dp,
+                                iconSize = if (compactWidth) 22.dp else 24.dp,
+                                transparentContainer = true,
+                                contentColor = textBackgroundColor,
                             )
                             Spacer(modifier = Modifier.height(sectionGap))
 
@@ -704,6 +707,8 @@ internal fun TabletPlayerContent(
                         modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth(),
                         isListenTogetherGuest = isListenTogetherGuest,
                         touchTarget = if (compactWidth) 40.dp else 48.dp,
+                        transparentContainer = true,
+                        contentColor = textBackgroundColor,
                     )
                 }
             }
@@ -1118,7 +1123,9 @@ internal fun LandscapePlayerContent(
         val isClassic = playerType == PlayerType.CLASSIC
         val isVintage = playerType == PlayerType.VINTAGE
 
-        val overflowButton: @Composable () -> Unit = {
+        val overflowButton: @Composable (Color) -> Unit = { iconBaseColor ->
+            val overflowContentColor = iconBaseColor.copy(alpha = 0.80f)
+            val useOverflowBlend = iconBaseColor.luminance() >= 0.5f
             FilledIconButton(
                 onClick = {
                     hapticManager.perform(HapticEvent.PRESS)
@@ -1127,15 +1134,17 @@ internal fun LandscapePlayerContent(
                 shapes = IconButtonDefaults.shapes(shape = CircleShape),
                 colors =
                     IconButtonDefaults.filledIconButtonColors(
-                        containerColor = playerInactiveControlContainerColor(),
-                        contentColor = playerControlContentColor(),
+                        containerColor = Color.Transparent,
+                        contentColor = overflowContentColor,
+                        disabledContainerColor = Color.Transparent,
+                        disabledContentColor = overflowContentColor.copy(alpha = 0.38f),
                     ),
                 modifier =
                     Modifier
                         .size(if (compactHeight) 36.dp else 40.dp)
-                        .tvFocusHighlight(CircleShape, bringIntoView = false)
+                        .tvFocusHighlight(CircleShape, color = iconBaseColor, bringIntoView = false)
                         .navigationPopupSource()
-                        .playerControlBlend(),
+                        .then(if (useOverflowBlend) Modifier.playerControlBlend() else Modifier),
             ) {
                 Icon(
                     MetrolistIcons.Default.MoreVert,
@@ -1144,7 +1153,7 @@ internal fun LandscapePlayerContent(
                 )
             }
         }
-        val buttonGroup: @Composable (Modifier) -> Unit = { modifier ->
+        val buttonGroup: @Composable (Modifier, Color) -> Unit = { modifier, groupContentColor ->
             PlayerConnectedButtonGroup(
                 onQueueClick = onOpenQueue,
                 onLyricsClick = {
@@ -1192,6 +1201,8 @@ internal fun LandscapePlayerContent(
                         ?.let(::formatSleepTimerRemaining),
                 sleepTimerContentDescription = sleepTimerContentDescription(sleepTimerState),
                 touchTarget = if (compactHeight) 36.dp else 40.dp,
+                transparentContainer = true,
+                contentColor = groupContentColor,
             )
         }
         // Title, artist and small transport placed over the canvas or the cover beside fullscreen lyrics.
@@ -1295,10 +1306,10 @@ internal fun LandscapePlayerContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        buttonGroup(Modifier.weight(1f, fill = false))
+                        buttonGroup(Modifier.weight(1f, fill = false), controlsColor)
 
                         Box(modifier = Modifier.padding(start = 8.dp)) {
-                            overflowButton()
+                            overflowButton(controlsColor)
                         }
                     }
                 }
@@ -1619,8 +1630,9 @@ internal fun LandscapePlayerContent(
                                     contentDescription = stringResource(Res.string.collapse),
                                     onClick = { viewModel.setLyricsExpanded(false) },
                                     size = if (compactHeight) 36.dp else 40.dp,
+                                    contentColor = Color.White,
                                 )
-                                overflowButton()
+                                overflowButton(Color.White)
                             }
                         }
                     }
@@ -1787,6 +1799,8 @@ internal fun LandscapePlayerContent(
                                             },
                                         showExpandButton = canExpandLyrics && overlayControls,
                                         groupHeight = if (compactHeight) 36.dp else 40.dp,
+                                        transparentContainer = true,
+                                        contentColor = controlsColor,
                                     )
                                 }
                             }
@@ -1990,8 +2004,10 @@ internal fun LandscapePlayerContent(
                                     }
                                 },
                             groupHeight = 40.dp,
-                            buttonWidth = 48.dp,
-                            iconSize = 20.dp,
+                            buttonWidth = 40.dp,
+                            iconSize = 22.dp,
+                            transparentContainer = true,
+                            contentColor = Color.White,
                         )
                     }
                 }
@@ -1999,10 +2015,10 @@ internal fun LandscapePlayerContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { overlaySeekBar() }
                     AnimatedVisibility(visible = chromeVisible, enter = fadeIn(), exit = fadeOut()) {
-                        buttonGroup(Modifier.padding(start = 16.dp))
+                        buttonGroup(Modifier.padding(start = 16.dp), Color.White)
                     }
                     Spacer(Modifier.width(8.dp))
-                    overflowButton()
+                    overflowButton(Color.White)
                 }
             }
         }
@@ -2015,8 +2031,12 @@ private fun LyricsHeaderButton(
     contentDescription: String,
     onClick: () -> Unit,
     size: Dp,
+    contentColor: Color? = null,
 ) {
     val hapticManager = rememberMetrolistHaptics()
+    val baseColor = contentColor ?: adaptivePlayerControlContentColor()
+    val iconColor = baseColor.copy(alpha = 0.80f)
+    val useBlend = baseColor.luminance() >= 0.5f
     FilledIconButton(
         onClick = {
             hapticManager.perform(HapticEvent.PRESS)
@@ -2025,14 +2045,16 @@ private fun LyricsHeaderButton(
         shapes = IconButtonDefaults.shapes(shape = CircleShape),
         colors =
             IconButtonDefaults.filledIconButtonColors(
-                containerColor = playerInactiveControlContainerColor(),
-                contentColor = playerControlContentColor(),
+                containerColor = Color.Transparent,
+                contentColor = iconColor,
+                disabledContainerColor = Color.Transparent,
+                disabledContentColor = iconColor.copy(alpha = 0.38f),
             ),
         modifier =
             Modifier
                 .size(size)
-                .focusedPlayerBorder(CircleShape, color = MaterialTheme.colorScheme.onSecondaryContainer, borderWidth = 3.dp)
-                .playerControlBlend(),
+                .focusedPlayerBorder(CircleShape, color = baseColor, borderWidth = 3.dp)
+                .then(if (useBlend) Modifier.playerControlBlend() else Modifier),
     ) {
         Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(20.dp))
     }
@@ -2052,9 +2074,14 @@ internal fun PlayerActionRow(
     onAltShareClick: ((onCopied: () -> Unit) -> Unit)? = null,
     showExpandButton: Boolean = true,
     groupHeight: Dp = 40.dp,
+    transparentContainer: Boolean = false,
+    contentColor: Color? = null,
 ) {
-    val buttonWidth = playerGroupButtonWidth(groupHeight)
+    val buttonWidth = if (transparentContainer) groupHeight else playerGroupButtonWidth(groupHeight)
+    val actionIconSize = if (transparentContainer) 22.dp else 20.dp
     if (isLyricsVisible) {
+        val baseColor = contentColor ?: adaptivePlayerControlContentColor()
+        val useBlend = !transparentContainer || baseColor.luminance() >= 0.5f
         val expandDescription = stringResource(Res.string.expand)
         val collapseDescription = stringResource(Res.string.collapse)
         val moreLyricsOptionsDescription = stringResource(Res.string.more_lyrics_options)
@@ -2064,13 +2091,20 @@ internal fun PlayerActionRow(
         ButtonGroup(
             overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
             expandedRatio = 1f,
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            horizontalArrangement =
+                Arrangement.spacedBy(if (transparentContainer) 4.dp else ButtonGroupDefaults.ConnectedSpaceBetween),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier.height(groupHeight).playerControlBlend(),
+            modifier = modifier.height(groupHeight).then(if (useBlend) Modifier.playerControlBlend() else Modifier),
         ) {
             if (showExpandButton) {
                 customItem(
                     buttonGroupContent = {
+                        val focusShape =
+                            if (transparentContainer) {
+                                CircleShape
+                            } else {
+                                playerGroupButtonShapes(leading = true, trailing = false).shape
+                            }
                         PlayerGroupToggleButton(
                             // Keeps the resting colour while expanded; the semantics below carry the real state.
                             checked = false,
@@ -2079,12 +2113,21 @@ internal fun PlayerActionRow(
                             trailing = false,
                             height = groupHeight,
                             interactionSource = expandInteractionSource,
+                            transparentContainer = transparentContainer,
+                            contentColor = baseColor.copy(alpha = 0.80f),
+                            checkedContentColor = baseColor,
                             modifier =
                                 Modifier
-                                    .animateWidth(expandInteractionSource, 12.dp)
-                                    .width(buttonWidth)
+                                    .then(
+                                        if (transparentContainer) {
+                                            Modifier
+                                        } else {
+                                            Modifier.animateWidth(expandInteractionSource, 12.dp)
+                                        },
+                                    ).width(buttonWidth)
                                     .tvFocusHighlight(
-                                        playerGroupButtonShapes(leading = true, trailing = false).shape,
+                                        focusShape,
+                                        color = if (transparentContainer) baseColor else MaterialTheme.colorScheme.primary,
                                         bringIntoView = false,
                                     ).semantics {
                                         contentDescription = if (isLyricsExpanded) collapseDescription else expandDescription
@@ -2094,7 +2137,7 @@ internal fun PlayerActionRow(
                             Icon(
                                 if (isLyricsExpanded) MetrolistIcons.Default.FullscreenExit else MetrolistIcons.Default.Fullscreen,
                                 contentDescription = null,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(actionIconSize),
                             )
                         }
                     },
@@ -2117,6 +2160,12 @@ internal fun PlayerActionRow(
             }
             customItem(
                 buttonGroupContent = {
+                    val focusShape =
+                        if (transparentContainer) {
+                            CircleShape
+                        } else {
+                            playerGroupButtonShapes(leading = !showExpandButton, trailing = true).shape
+                        }
                     PlayerGroupToggleButton(
                         checked = false,
                         onCheckedChange = { onShowLyricsMenu() },
@@ -2124,12 +2173,21 @@ internal fun PlayerActionRow(
                         trailing = true,
                         height = groupHeight,
                         interactionSource = menuInteractionSource,
+                        transparentContainer = transparentContainer,
+                        contentColor = baseColor.copy(alpha = 0.80f),
+                        checkedContentColor = baseColor,
                         modifier =
                             Modifier
-                                .animateWidth(menuInteractionSource, 12.dp)
-                                .width(buttonWidth)
+                                .then(
+                                    if (transparentContainer) {
+                                        Modifier
+                                    } else {
+                                        Modifier.animateWidth(menuInteractionSource, 12.dp)
+                                    },
+                                ).width(buttonWidth)
                                 .tvFocusHighlight(
-                                    playerGroupButtonShapes(leading = !showExpandButton, trailing = true).shape,
+                                    focusShape,
+                                    color = if (transparentContainer) baseColor else MaterialTheme.colorScheme.primary,
                                     bringIntoView = false,
                                 ).semantics { contentDescription = moreLyricsOptionsDescription }
                                 .navigationPopupSource(),
@@ -2137,7 +2195,7 @@ internal fun PlayerActionRow(
                         Icon(
                             MetrolistIcons.Default.MoreHoriz,
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(actionIconSize),
                         )
                     }
                 },
@@ -2162,7 +2220,9 @@ internal fun PlayerActionRow(
             onAltShareClick = onAltShareClick,
             groupHeight = groupHeight,
             buttonWidth = buttonWidth,
-            iconSize = 20.dp,
+            iconSize = actionIconSize,
+            transparentContainer = transparentContainer,
+            contentColor = contentColor,
             modifier = modifier,
         )
     }

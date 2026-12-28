@@ -52,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -515,21 +514,6 @@ fun MiniPlayer(
                         }
                     }
                 }
-
-                val progressColor = MaterialTheme.colorScheme.primary
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .background(contentColor.copy(alpha = 0.1f))
-                            .drawWithContent {
-                                drawContent()
-                                val width = size.width * progress()
-                                drawRect(progressColor, size = Size(width, size.height))
-                            },
-                )
             }
         }
     }

@@ -573,7 +573,10 @@ private fun FullscreenControlsOverlay(
                                 onShareClick = onShareSong,
                                 onAltShareClick = onAltShareSong,
                                 groupHeight = 40.dp,
-                                iconSize = 20.dp,
+                                buttonWidth = 40.dp,
+                                iconSize = 22.dp,
+                                transparentContainer = true,
+                                contentColor = Color.White,
                             )
 
                             FullscreenConnectedButtonGroup(
@@ -754,5 +757,7 @@ private fun FullscreenConnectedButtonGroup(
         onCastClick = onCastClick,
         isCasting = isCasting,
         touchTarget = touchTarget,
+        transparentContainer = true,
+        contentColor = Color.White,
     )
 }

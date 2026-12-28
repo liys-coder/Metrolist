@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ButtonColors
@@ -815,8 +816,12 @@ fun PlayerLikeShareButtons(
     onMoreClick: (() -> Unit)? = null,
     isMoreActive: Boolean = false,
     onAltShareClick: ((onCopied: () -> Unit) -> Unit)? = null,
+    transparentContainer: Boolean = false,
+    contentColor: Color? = null,
 ) {
     val isTv = LocalIsTv.current
+    val baseContentColor = contentColor ?: adaptivePlayerControlContentColor()
+    val useBlend = !transparentContainer || baseContentColor.luminance() >= 0.5f
 
     var isCopied by remember { mutableStateOf(false) }
     var copyAttempt by remember { mutableStateOf(0L) }
@@ -872,21 +877,27 @@ fun PlayerLikeShareButtons(
         ButtonGroup(
             overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
             expandedRatio = 1f,
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            horizontalArrangement =
+                Arrangement.spacedBy(if (transparentContainer) 4.dp else ButtonGroupDefaults.ConnectedSpaceBetween),
             verticalAlignment = Alignment.CenterVertically,
             modifier =
                 Modifier
                     .height(groupHeight)
-                    .playerControlBlend(),
+                    .then(if (useBlend) Modifier.playerControlBlend() else Modifier),
         ) {
             if (!isTv) {
                 customItem(
                     buttonGroupContent = {
-                        val shareShape = ButtonGroupDefaults.connectedLeadingButtonShape
+                        val shareShape = if (transparentContainer) CircleShape else ButtonGroupDefaults.connectedLeadingButtonShape
                         Surface(
                             shape = shareShape,
-                            color = playerInactiveControlContainerColor(),
-                            contentColor = playerControlContentColor(),
+                            color = if (transparentContainer) Color.Transparent else playerInactiveControlContainerColor(),
+                            contentColor =
+                                if (transparentContainer) {
+                                    baseContentColor.copy(alpha = if (isCopied) 1f else 0.78f)
+                                } else {
+                                    playerControlContentColor()
+                                },
                             modifier =
                                 Modifier
                                     .size(width = buttonWidth, height = groupHeight)
@@ -904,8 +915,11 @@ fun PlayerLikeShareButtons(
                                         indication = ripple(),
                                         onClick = { handleShareClick() },
                                         onLongClick = onAltShareClick?.let { { handleAltShareClick() } },
-                                    ).tvFocusHighlight(shareShape, scale = 1f)
-                                    .semantics {
+                                    ).tvFocusHighlight(
+                                        shareShape,
+                                        scale = 1f,
+                                        color = if (transparentContainer) baseContentColor else MaterialTheme.colorScheme.primary,
+                                    ).semantics {
                                         contentDescription = if (isCopied) linkCopiedDesc else shareDesc
                                         role = Role.Button
                                         if (onAltShareClick != null) {
@@ -951,19 +965,36 @@ fun PlayerLikeShareButtons(
             }
             customItem(
                 buttonGroupContent = {
+                    val likeFocusShape =
+                        if (transparentContainer || isTv) {
+                            CircleShape
+                        } else {
+                            ButtonGroupDefaults.connectedTrailingButtonShape
+                        }
+                    val likeFocusColor =
+                        if (transparentContainer) {
+                            baseContentColor
+                        } else if (isLiked) {
+                            MaterialTheme.colorScheme.onSecondary
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        }
                     PlayerGroupToggleButton(
                         checked = isLiked,
                         onCheckedChange = { onLikeClick() },
                         leading = isTv,
                         trailing = true,
                         height = groupHeight,
+                        transparentContainer = transparentContainer,
+                        contentColor = baseContentColor.copy(alpha = 0.78f),
+                        checkedContentColor = baseContentColor,
                         modifier =
                             Modifier
                                 .width(buttonWidth)
                                 .tvFocusHighlight(
-                                    if (isTv) RoundedCornerShape(50) else ButtonGroupDefaults.connectedTrailingButtonShape,
+                                    likeFocusShape,
                                     scale = 1f,
-                                    color = if (isLiked) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.primary,
+                                    color = likeFocusColor,
                                 ).semantics { contentDescription = likeDesc },
                     ) {
                         Icon(
@@ -999,6 +1030,9 @@ fun PlayerLikeShareButtons(
                 leading = true,
                 trailing = true,
                 height = groupHeight,
+                transparentContainer = transparentContainer,
+                contentColor = baseContentColor.copy(alpha = 0.78f),
+                checkedContentColor = baseContentColor,
                 modifier =
                     Modifier
                         .width(buttonWidth)

@@ -210,6 +210,7 @@ import com.metrolist.shared.settings.PlayerBackgroundStyle
 import com.metrolist.shared.settings.PlayerThumbnailStyle
 import com.metrolist.shared.settings.PlayerType
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.settings.ThemePaletteStyle
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.LocalPlayerImmersiveMode
 import com.metrolist.shared.ui.components.BlurredArtworkBackground
@@ -275,8 +276,8 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.settings.SettingsPageId
 import com.metrolist.shared.ui.theme.ComponentShapes
-import com.metrolist.shared.ui.theme.LocalPlayerDarkThemeColorScheme
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
+import com.metrolist.shared.ui.theme.themeColorScheme
 import com.metrolist.shared.ui.tv.requestFocusWhenReady
 import com.metrolist.shared.ui.utils.derivedInset
 import com.metrolist.shared.ui.utils.supportsNativeBlur
@@ -1419,11 +1420,14 @@ fun PlayerScreen(
     val usesAdaptiveControls = Settings.shared.monochromePlayerControls && usesArtworkBackdrop
     val backdropIsDark = remember { mutableStateOf(true) }
     val usesDarkBackdropPalette = !Settings.shared.getCurrentThemeIsDark() && usesArtworkBackdrop
+    val playerControlIsDark = usesDarkBackdropPalette || playerAppColorScheme.surface.luminance() < 0.5f
     val playerColorScheme =
-        if (usesDarkBackdropPalette) {
-            LocalPlayerDarkThemeColorScheme.current ?: playerAppColorScheme
-        } else {
-            playerAppColorScheme
+        remember(playerControlIsDark) {
+            themeColorScheme(
+                seedColor = Color.White,
+                isDark = playerControlIsDark,
+                paletteStyle = ThemePaletteStyle.NEUTRAL,
+            )
         }
     val useRoundedRectPlayButton = Settings.shared.useRoundedRectPlayButton
     val playPauseFocusRequester = remember { FocusRequester() }
@@ -3230,6 +3234,8 @@ fun PlayerScreen(
                                                     hapticManager.perform(HapticEvent.PRESS)
                                                     copyDisplayedSongLink(onCopied)
                                                 },
+                                                transparentContainer = true,
+                                                contentColor = textBackgroundColor,
                                             )
                                         }
                                     }
@@ -3499,6 +3505,8 @@ fun PlayerScreen(
                                                 onCollapse = onBottomCollapse,
                                                 showSleepTimerButton = !playerActionsAtBottom,
                                                 compactHandleSpace = usesCompactQueuePeek,
+                                                transparentContainer = true,
+                                                contentColor = textBackgroundColor,
                                             )
                                         }
                                     }

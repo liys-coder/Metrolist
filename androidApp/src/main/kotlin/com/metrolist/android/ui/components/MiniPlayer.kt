@@ -55,7 +55,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -65,7 +64,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -84,7 +82,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -217,14 +214,8 @@ fun MiniPlayer(
     val isExpressiveMiniPlayer = Settings.shared.miniPlayerType == MiniPlayerType.EXPRESSIVE && !useDesktopLayout
     val isModern = Settings.shared.miniPlayerType == MiniPlayerType.MODERN && !useDesktopLayout
     val expressiveProgressEnabled = isExpressiveMiniPlayer && Settings.shared.showExpressiveMiniPlayerProgress
-    val progressActive = miniPlayerActive && (!isExpressiveMiniPlayer || expressiveProgressEnabled) && !useDesktopLayout && !isLive
-    var progressWidthPx by remember { mutableIntStateOf(0) }
-    val progressLengthPx =
-        if (isModern || expressiveProgressEnabled) {
-            (with(LocalDensity.current) { MiniPlayerProgressDiameter.toPx() } * PI).roundToInt()
-        } else {
-            progressWidthPx
-        }
+    val progressActive = miniPlayerActive && (isModern || expressiveProgressEnabled) && !useDesktopLayout && !isLive
+    val progressLengthPx = (with(LocalDensity.current) { MiniPlayerProgressDiameter.toPx() } * PI).roundToInt()
     val duration by playerConnection.duration.collectAsState(initial = 0L)
     val playbackSpeed by playerConnection.playbackSpeedFlow.collectPlaybackDisplayState(progressActive) { it }
     val isCasting by playerConnection.castState.collectPlaybackDisplayState(progressActive) { it.isConnected }
@@ -278,10 +269,6 @@ fun MiniPlayer(
                     playerConnection.currentPosition.collect { value = positionProgress(it) }
                 }
             }
-        }
-    val bufferedProgress =
-        playerConnection.bufferedProgress.collectPlaybackDisplayState(progressActive && !isModern && !isExpressiveMiniPlayer) {
-            if (isLive) 1f else progressAtPixel(it, progressLengthPx)
         }
     val canSwipeNext by playerConnection.canSkipNext.collectAsState()
     val canSkipNext by playerConnection.canPressNext.collectAsState()
@@ -481,7 +468,6 @@ fun MiniPlayer(
             useDesktopLayout = useDesktopLayout,
             currentSong = song,
             isLive = isLive,
-            modifier = Modifier.onSizeChanged { progressWidthPx = it.width },
             marqueeModifier = marqueeModifier,
             nextArtworkUrl = nextArtworkUrl,
             active = miniPlayerActive,
@@ -489,7 +475,6 @@ fun MiniPlayer(
             isPlaying = isPlaying,
             isPlaybackLoading = isPlaybackLoading && miniPlayerActive,
             progress = { progress.value },
-            bufferedProgress = { bufferedProgress.value },
             arcAlpha = arcAlpha,
             dragOffset = dragOffset,
             onExpand = {
@@ -627,7 +612,6 @@ internal fun MiniPlayerCard(
     isPlaying: Boolean,
     isPlaybackLoading: Boolean,
     progress: () -> Float,
-    bufferedProgress: () -> Float = { 0f },
     arcAlpha: State<Float>,
     dragOffset: State<Offset>,
     onExpand: () -> Unit,
@@ -875,33 +859,6 @@ internal fun MiniPlayerCard(
                 videoPlayer = videoPlayer,
                 showVideo = showVideo,
             )
-
-            if (!isModern && !useDesktopLayout) {
-                val progressColor = MaterialTheme.colorScheme.primary
-                Box(
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomStart)
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .graphicsLayer()
-                            .background(contentColor.copy(alpha = 0.08f))
-                            .drawBehind {
-                                fun drawProgress(
-                                    fraction: Float,
-                                    color: Color,
-                                ) {
-                                    val width = size.width * fraction.coerceIn(0f, 1f)
-                                    drawRect(
-                                        color = color,
-                                        size = Size(width, size.height),
-                                    )
-                                }
-                                drawProgress(bufferedProgress(), progressColor.copy(alpha = 0.38f))
-                                drawProgress(progress(), progressColor)
-                            },
-                )
-            }
         }
     }
 }

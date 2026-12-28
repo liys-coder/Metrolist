@@ -2,14 +2,19 @@
 
 package com.metrolist.shared.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
@@ -17,12 +22,18 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -76,8 +87,14 @@ fun PlayerConnectedButtonGroup(
     isDeviceConnectActive: Boolean = false,
     touchTarget: Dp = 40.dp,
     buttonWidth: Dp = playerGroupButtonWidth(touchTarget),
+    transparentContainer: Boolean = false,
+    contentColor: Color? = null,
 ) {
     val iconSize = if (compact) 20.dp else 24.dp
+    val effectiveButtonWidth = if (transparentContainer) minOf(buttonWidth, touchTarget + 4.dp) else buttonWidth
+    val baseContentColor = contentColor ?: adaptivePlayerControlContentColor()
+    val inactiveContentColor = baseContentColor.copy(alpha = 0.68f)
+    val useBlend = !transparentContainer || baseContentColor.luminance() >= 0.5f
 
     val actions =
         listOfNotNull(
@@ -171,24 +188,38 @@ fun PlayerConnectedButtonGroup(
     if (actions.isEmpty()) return
 
     ButtonGroup(
-        overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
+        overflowIndicator = { menuState ->
+            if (transparentContainer) {
+                CompositionLocalProvider(LocalContentColor provides inactiveContentColor) {
+                    ButtonGroupDefaults.OverflowIndicator(menuState)
+                }
+            } else {
+                ButtonGroupDefaults.OverflowIndicator(menuState)
+            }
+        },
         expandedRatio = 1f,
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        horizontalArrangement =
+            Arrangement.spacedBy(if (transparentContainer) 4.dp else ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.height(touchTarget).playerControlBlend(),
+        modifier = modifier.height(touchTarget).then(if (useBlend) Modifier.playerControlBlend() else Modifier),
     ) {
         actions.forEachIndexed { index, action ->
             customItem(
                 buttonGroupContent = {
                     val leading = index == 0
                     val trailing = index == actions.lastIndex
+                    val isChecked = action.checked == true
+                    val focusShape = if (transparentContainer) CircleShape else playerGroupButtonShapes(leading, trailing).shape
                     PlayerGroupToggleButton(
-                        checked = action.checked == true,
+                        checked = isChecked,
                         onCheckedChange = { action.onClick() },
                         leading = leading,
                         trailing = trailing,
                         height = touchTarget,
                         enabled = action.enabled,
+                        transparentContainer = transparentContainer,
+                        contentColor = inactiveContentColor,
+                        checkedContentColor = baseContentColor,
                         contentPadding =
                             if (action.text != null) {
                                 PaddingValues(horizontal = 8.dp)
@@ -198,16 +229,57 @@ fun PlayerConnectedButtonGroup(
                         modifier =
                             Modifier
                                 .navigationPopupSource()
-                                .then(if (action.text != null) Modifier.widthIn(min = buttonWidth) else Modifier.width(buttonWidth))
-                                .tvFocusHighlight(playerGroupButtonShapes(leading, trailing).shape, bringIntoView = false),
+                                .then(
+                                    if (action.text != null) {
+                                        Modifier.widthIn(min = effectiveButtonWidth)
+                                    } else {
+                                        Modifier.width(effectiveButtonWidth)
+                                    },
+                                ).tvFocusHighlight(
+                                    focusShape,
+                                    color = if (transparentContainer) baseContentColor else MaterialTheme.colorScheme.primary,
+                                    bringIntoView = false,
+                                ),
                     ) {
                         if (action.text != null) {
                             Text(
                                 text = action.text,
                                 modifier = Modifier.semantics { contentDescription = action.contentDescription },
                                 style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (transparentContainer && isChecked) FontWeight.SemiBold else FontWeight.Medium,
                                 maxLines = 1,
                             )
+                        } else if (transparentContainer) {
+                            val indicatorProgress by animateFloatAsState(
+                                targetValue = if (isChecked) 1f else 0f,
+                                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                                label = "playerControlActiveDot",
+                            )
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = action.icon,
+                                    contentDescription = action.contentDescription,
+                                    modifier = Modifier.size(iconSize),
+                                )
+                                if (indicatorProgress > 0f) {
+                                    Box(
+                                        modifier =
+                                            Modifier
+                                                .align(Alignment.BottomCenter)
+                                                .padding(bottom = 1.dp)
+                                                .size(4.dp)
+                                                .graphicsLayer {
+                                                    alpha = indicatorProgress
+                                                    scaleX = 0.5f + 0.5f * indicatorProgress
+                                                    scaleY = 0.5f + 0.5f * indicatorProgress
+                                                }.clip(CircleShape)
+                                                .background(baseContentColor),
+                                    )
+                                }
+                            }
                         } else {
                             Icon(
                                 imageVector = action.icon,

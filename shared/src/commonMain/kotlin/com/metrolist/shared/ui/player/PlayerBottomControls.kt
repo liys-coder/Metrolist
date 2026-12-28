@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,6 +64,7 @@ import com.metrolist.shared.playback.LocalPlayerSession
 import com.metrolist.shared.playback.SleepTimerState
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.PlayerConnectedButtonGroup
+import com.metrolist.shared.ui.components.adaptivePlayerControlContentColor
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.components.formatSleepTimerRemaining
 import com.metrolist.shared.ui.components.playerControlBlend
@@ -113,11 +115,17 @@ internal fun PlayerBottomControls(
     isListenTogetherGuest: Boolean = false,
     touchTarget: Dp = 40.dp,
     showQueueHandle: Boolean = true,
+    transparentContainer: Boolean = true,
+    contentColor: Color? = null,
 ) {
     val hapticManager = rememberMetrolistHaptics()
     val playerConnection = LocalPlayerSession.current
     val volume by playerConnection?.volume?.collectAsState() ?: remember { mutableFloatStateOf(1f) }
     var lastAudibleVolume by remember { mutableFloatStateOf(1f) }
+    val adaptiveColor = contentColor ?: adaptivePlayerControlContentColor()
+    val useBlend = !transparentContainer || adaptiveColor.luminance() >= 0.5f
+    val actionContainerColor = if (transparentContainer) Color.Transparent else playerInactiveControlContainerColor()
+    val actionContentColor = if (transparentContainer) adaptiveColor.copy(alpha = 0.80f) else playerControlContentColor()
 
     LaunchedEffect(volume) {
         if (volume > 0.01f) lastAudibleVolume = volume
@@ -174,12 +182,16 @@ internal fun PlayerBottomControls(
                     modifier =
                         Modifier
                             .size(touchTarget)
-                            .focusedPlayerBorder(CircleShape)
-                            .playerControlBlend(),
+                            .focusedPlayerBorder(
+                                CircleShape,
+                                color = if (transparentContainer) adaptiveColor else MaterialTheme.colorScheme.primary,
+                            ).then(if (useBlend) Modifier.playerControlBlend() else Modifier),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = playerInactiveControlContainerColor(),
-                            contentColor = playerControlContentColor(),
+                            containerColor = actionContainerColor,
+                            contentColor = actionContentColor,
+                            disabledContainerColor = actionContainerColor,
+                            disabledContentColor = actionContentColor.copy(alpha = 0.38f),
                         ),
                 ) {
                     Icon(
@@ -255,6 +267,8 @@ internal fun PlayerBottomControls(
                     touchTarget = touchTarget,
                     // The collapse button takes a slot, so narrower buttons keep cast and video out of the overflow menu.
                     buttonWidth = if (onCollapse != null) touchTarget + 2.dp else playerGroupButtonWidth(touchTarget),
+                    transparentContainer = transparentContainer,
+                    contentColor = adaptiveColor,
                 )
             }
 
@@ -284,7 +298,7 @@ internal fun PlayerBottomControls(
                                 },
                             contentDescription = stringResource(if (volume > 0.01f) Res.string.mute else Res.string.unmute),
                             modifier = Modifier.size(22.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (transparentContainer) actionContentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -298,13 +312,17 @@ internal fun PlayerBottomControls(
                     modifier =
                         Modifier
                             .size(touchTarget)
-                            .focusedPlayerBorder(CircleShape)
-                            .navigationPopupSource()
-                            .playerControlBlend(),
+                            .focusedPlayerBorder(
+                                CircleShape,
+                                color = if (transparentContainer) adaptiveColor else MaterialTheme.colorScheme.primary,
+                            ).navigationPopupSource()
+                            .then(if (useBlend) Modifier.playerControlBlend() else Modifier),
                     colors =
                         IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = playerInactiveControlContainerColor(),
-                            contentColor = playerControlContentColor(),
+                            containerColor = actionContainerColor,
+                            contentColor = actionContentColor,
+                            disabledContainerColor = actionContainerColor,
+                            disabledContentColor = actionContentColor.copy(alpha = 0.38f),
                         ),
                 ) {
                     Icon(

@@ -80,23 +80,33 @@ fun PlayerGroupToggleButton(
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    transparentContainer: Boolean = false,
+    contentColor: Color? = null,
+    checkedContentColor: Color? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
     val monochrome = usesAdaptiveMonochromePlayerControls()
     // ToggleButton morphs its shape but swaps colours instantly, so fade them alongside the morph.
     val colorSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>()
+    val effectiveLeading = transparentContainer || leading
+    val effectiveTrailing = transparentContainer || trailing
+    val uncheckedContent = contentColor ?: adaptivePlayerControlContentColor().copy(alpha = 0.72f)
+    val checkedContent = checkedContentColor ?: (contentColor?.copy(alpha = 1f) ?: adaptivePlayerControlContentColor())
     val containerColor by animateColorAsState(
         targetValue =
             when {
+                transparentContainer -> Color.Transparent
                 !checked -> playerInactiveControlContainerColor()
                 monochrome -> playerAccentContainerColor()
                 else -> MaterialTheme.colorScheme.secondary
             },
         animationSpec = colorSpec,
     )
-    val contentColor by animateColorAsState(
+    val animatedContentColor by animateColorAsState(
         targetValue =
             when {
+                transparentContainer && checked -> checkedContent
+                transparentContainer -> uncheckedContent
                 !checked -> playerControlContentColor()
                 monochrome -> playerOnAccentContentColor()
                 else -> MaterialTheme.colorScheme.onSecondary
@@ -105,21 +115,32 @@ fun PlayerGroupToggleButton(
     )
     // Material's shape morph extrapolates past its target, so retargeting it mid-flight when the group moves this
     // button to another position can produce negative corners and crash. A new position starts a fresh morph.
-    key(leading, trailing) {
+    key(effectiveLeading, effectiveTrailing) {
         ToggleButton(
             checked = checked,
             onCheckedChange = onCheckedChange,
             // A fixed height: the button's 40dp minimum would overflow a shorter group and be clipped by the blend layer.
             modifier = modifier.height(height),
             enabled = enabled,
-            shapes = playerGroupButtonShapes(leading, trailing),
+            shapes = playerGroupButtonShapes(effectiveLeading, effectiveTrailing),
             colors =
-                ToggleButtonDefaults.colors(
-                    containerColor = containerColor,
-                    contentColor = contentColor,
-                    checkedContainerColor = containerColor,
-                    checkedContentColor = contentColor,
-                ),
+                if (transparentContainer) {
+                    ToggleButtonDefaults.colors(
+                        containerColor = Color.Transparent,
+                        contentColor = animatedContentColor,
+                        checkedContainerColor = Color.Transparent,
+                        checkedContentColor = animatedContentColor,
+                        disabledContainerColor = Color.Transparent,
+                        disabledContentColor = uncheckedContent.copy(alpha = 0.38f),
+                    )
+                } else {
+                    ToggleButtonDefaults.colors(
+                        containerColor = containerColor,
+                        contentColor = animatedContentColor,
+                        checkedContainerColor = containerColor,
+                        checkedContentColor = animatedContentColor,
+                    )
+                },
             contentPadding = contentPadding,
             interactionSource = interactionSource,
             content = content,
