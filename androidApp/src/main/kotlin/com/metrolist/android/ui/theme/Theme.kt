@@ -40,6 +40,7 @@ import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.FocusOutlineProvider
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
 import com.metrolist.shared.ui.theme.DefaultThemeColor
+import com.metrolist.shared.ui.theme.LocalLyricsFontFamily
 import com.metrolist.shared.ui.theme.LocalPlayerDarkThemeColorScheme
 import com.metrolist.shared.ui.theme.MetrolistShapes
 import com.metrolist.shared.ui.theme.ThemeColorExtractor
@@ -86,7 +87,10 @@ fun MetrolistTheme(
         onDispose { }
     }
 
-    CompositionLocalProvider(LocalPlayerDarkThemeColorScheme provides playerDarkColorScheme) {
+    CompositionLocalProvider(
+        LocalPlayerDarkThemeColorScheme provides playerDarkColorScheme,
+        LocalLyricsFontFamily provides rememberLyricsFontFamily(),
+    ) {
         MaterialExpressiveTheme(
             colorScheme = animatedColorScheme,
             typography = getAppTypography(),

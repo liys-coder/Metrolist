@@ -205,6 +205,7 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.withLyricsFont
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.Logger
@@ -2374,7 +2375,7 @@ internal fun ActiveLyricsLine(
             val alignment = LyricsUtils.textAlignment(Settings.shared.activeLyricsTextPosition)
             val lyricColor = resolveLyricsTextColor(textColor)
             val style =
-                MaterialTheme.typography.titleMedium.copy(
+                MaterialTheme.typography.titleMedium.withLyricsFont().copy(
                     fontWeight = FontWeight.Bold,
                     textAlign = alignment,
                     // Keeps the boxless line readable over bright artwork.

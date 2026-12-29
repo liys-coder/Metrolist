@@ -81,6 +81,7 @@ import com.metrolist.shared.ui.components.lyrics.words.measureSyllableRomanizati
 import com.metrolist.shared.ui.components.lyrics.words.rememberFormattedMainText
 import com.metrolist.shared.ui.components.lyrics.words.romanizedSyllableText
 import com.metrolist.shared.ui.components.lyrics.words.withLyricsMotion
+import com.metrolist.shared.ui.theme.withLyricsFont
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.max
@@ -963,7 +964,7 @@ internal fun InlineLyricsLine(
             else -> TextAlign.Left
         }
 
-    val bodyStyle = MaterialTheme.typography.bodyLarge
+    val bodyStyle = MaterialTheme.typography.bodyLarge.withLyricsFont()
     val mainStyle =
         remember(lyricsTextSize, lyricsLineSpacing, hasJoiningScript, visualAlignment, isRtlContent, bodyStyle) {
             TextStyle(

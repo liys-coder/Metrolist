@@ -7,6 +7,7 @@ package com.metrolist.shared.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -17,6 +18,11 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.resolveAppLanguageTag
 import com.metrolist.shared.state.GlobalYouTube
+
+val LocalLyricsFontFamily = compositionLocalOf<FontFamily?> { null }
+
+@Composable
+internal fun TextStyle.withLyricsFont(): TextStyle = LocalLyricsFontFamily.current?.let { copy(fontFamily = it) } ?: this
 
 @Composable
 fun currentAppLocaleList(): LocaleList = resolveAppLocaleList(Settings.shared.appLanguage, systemLocaleList())

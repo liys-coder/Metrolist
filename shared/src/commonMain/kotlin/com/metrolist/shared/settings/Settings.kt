@@ -33,6 +33,8 @@ import com.metrolist.shared.constants.AndroidCustomFontFileKey
 import com.metrolist.shared.constants.AndroidCustomFontNameKey
 import com.metrolist.shared.constants.AndroidLastStorageAuditKey
 import com.metrolist.shared.constants.AndroidLastTrackedPlaylistSyncKey
+import com.metrolist.shared.constants.AndroidLyricsFontFileKey
+import com.metrolist.shared.constants.AndroidLyricsFontNameKey
 import com.metrolist.shared.constants.AndroidRefreshRateModeKey
 import com.metrolist.shared.constants.AndroidStorageAuditLocationKey
 import com.metrolist.shared.constants.AnimatedArtworkCacheSizeKey
@@ -612,6 +614,8 @@ class Settings(
     var lyricsPlusLighter by preference(LyricsPlusLighterKey, true)
     var lyricsNeutralColor by preference(LyricsNeutralColorKey, false)
     var lyricsConvertTraditionalChinese by preference(LyricsConvertTraditionalChineseKey, true)
+    var androidLyricsFontFile by preference(AndroidLyricsFontFileKey, "")
+    var androidLyricsFontName by preference(AndroidLyricsFontNameKey, "")
     var lyricsAlwaysShowBackgroundLines by preference(LyricsAlwaysShowBackgroundLinesKey, false)
     var subtitleTextSize by preference(16f)
     var lyricsClickToSeek by preference(true)

@@ -151,6 +151,20 @@ internal fun SettingsUiRegistryBuilder.registerLyricsSettings(host: SharedSettin
                 checked = settings.lyricsHideStatusBarInFullscreen,
             ) { settings.lyricsHideStatusBarInFullscreen = it }
         }
+        if (host.lyricsFontActions.isNotEmpty()) {
+            group("lyricsFonts", stringResource(Res.string.fonts)) {
+                host.lyricsFontActions.forEach { item ->
+                    action(
+                        id = item.id,
+                        title = item.title,
+                        description = item.description,
+                        valueLabel = item.valueLabel,
+                        enabled = item.enabled,
+                        onClick = item.onClick,
+                    )
+                }
+            }
+        }
         group("display", stringResource(Res.string.lyrics_display)) {
             if (traditionalChineseLyricsConversionSupported) {
                 switch(

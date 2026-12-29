@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.metrolist.shared.api.lyrics.LyricsUtils
 import com.metrolist.shared.model.LyricsEntry
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.theme.withLyricsFont
 
 private const val SUBTITLE_GAP_MS = 5000L
 private const val LAST_SUBTITLE_LINGER_MS = 2000L
@@ -106,7 +107,7 @@ fun SubtitleCard(
                         isPlaying = isPlaying,
                         textColor = Color.White,
                         lyricStyle =
-                            MaterialTheme.typography.titleMedium.copy(
+                            MaterialTheme.typography.titleMedium.withLyricsFont().copy(
                                 fontSize = Settings.shared.subtitleTextSize.sp,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = alignment,

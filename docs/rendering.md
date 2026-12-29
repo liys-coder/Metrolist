@@ -125,6 +125,8 @@ The expressive mini-player title and artist stay on one line and show an ellipsi
 
 Shared lyrics live under `shared/src/commonMain/kotlin/com/metrolist/shared/ui/components/lyrics/`. Read the selected renderer and its position/visibility inputs before changing timing. Keep song offsets, global offsets and retimed timestamps consistent with tap-to-seek diagnostics.
 
+On Android, the Fonts group in Lyrics settings imports a separate TTF or OTF file. It is stored locally and used for synced and unsynced lyric text, player captions and video subtitles without changing the app typography. Reset the lyric font to follow the app theme.
+
 Lyrics and player lyric captions disable standard font ligatures so letters such as `fi` stay separate. Background vocals, translations and romanization inherit this text style.
 
 Scrolling Add buttons keep trailing padding outside the animated label so expansion and collapse keep an inset. Their width, label fade and scroll-driven slide animate.

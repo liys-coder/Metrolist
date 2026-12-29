@@ -54,6 +54,21 @@ fun getAppTypography(): Typography {
     }
 }
 
+@Composable
+internal fun rememberLyricsFontFamily(): FontFamily? {
+    val context = LocalContext.current
+    val fontFile = Settings.shared.androidLyricsFontFile
+    val font by produceState<FontFamily?>(null, context, fontFile) {
+        value =
+            if (fontFile.isBlank()) {
+                null
+            } else {
+                withContext(Dispatchers.IO) { AppFontManager.loadFontFamily(context, fontFile) }
+            }
+    }
+    return if (fontFile.isBlank()) null else font
+}
+
 private fun resolveFontFamily(
     context: Context,
     appFont: FontOption,

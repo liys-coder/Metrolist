@@ -88,7 +88,9 @@ import com.metrolist.shared.generated.resources.app_font_reset_description
 import com.metrolist.shared.generated.resources.app_language_system
 import com.metrolist.shared.generated.resources.calculating
 import com.metrolist.shared.generated.resources.device_language
+import com.metrolist.shared.generated.resources.lyrics_color_follow_theme
 import com.metrolist.shared.generated.resources.search_history_removal_failed
+import com.metrolist.shared.generated.resources.settings_reset_to_default
 import com.metrolist.shared.generated.resources.settings_storage_summary
 import com.metrolist.shared.generated.resources.settings_updates_available_description
 import com.metrolist.shared.generated.resources.updates_no_updates
@@ -238,6 +240,56 @@ fun SettingsScreen(
                         }
                 }
         }
+    var lyricsFontImportJob by remember { mutableStateOf<Job?>(null) }
+    val lyricsFontPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            lyricsFontImportJob?.cancel()
+            lyricsFontImportJob =
+                scope.launch {
+                    AppFontManager
+                        .importFont(context, uri) { font ->
+                            val previousFile = SharedPreferences.shared.androidLyricsFontFile
+                            SharedPreferences.shared.androidLyricsFontFile = font.fileName
+                            SharedPreferences.shared.androidLyricsFontName = font.displayName
+                            previousFile
+                        }.onSuccess { font ->
+                            Toast.makeText(context, getString(Res.string.app_font_applied, font.displayName), Toast.LENGTH_SHORT).show()
+                        }.onFailure {
+                            Toast.makeText(context, getString(Res.string.app_font_invalid), Toast.LENGTH_LONG).show()
+                        }
+                }
+        }
+    val lyricsFontActions =
+        listOf(
+            SettingsHostAction(
+                id = "importLyricsFont",
+                title = stringResource(Res.string.app_font_choose),
+                description = importCustomFontLabel,
+                valueLabel =
+                    if (SharedPreferences.shared.androidLyricsFontFile.isNotBlank()) {
+                        SharedPreferences.shared.androidLyricsFontName
+                    } else {
+                        stringResource(Res.string.lyrics_color_follow_theme)
+                    },
+                onClick = { lyricsFontPicker.launchSafely(context, arrayOf("*/*")) },
+            ),
+            SettingsHostAction(
+                id = "resetLyricsFont",
+                title = stringResource(Res.string.settings_reset_to_default),
+                description = stringResource(Res.string.lyrics_color_follow_theme),
+                enabled = SharedPreferences.shared.androidLyricsFontFile.isNotBlank(),
+                onClick = {
+                    lyricsFontImportJob?.cancel()
+                    val previousFile = SharedPreferences.shared.androidLyricsFontFile
+                    SharedPreferences.shared.androidLyricsFontFile = ""
+                    SharedPreferences.shared.androidLyricsFontName = ""
+                    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        AppFontManager.retireImportedFont(context, previousFile)
+                    }
+                },
+            ),
+        )
     val fontPrimaryActions =
         listOf(
             SettingsHostAction(
@@ -512,6 +564,7 @@ fun SettingsScreen(
                         }
                     },
                     fontPrimaryActions = fontPrimaryActions,
+                    lyricsFontActions = lyricsFontActions,
                     fontDownloadActions = fontDownloadActions,
                     onClearSearchHistory = searchViewModel.shared::clearSearchHistory,
                     onOpenPage = { page ->
